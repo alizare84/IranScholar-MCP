@@ -3,6 +3,8 @@ import type { SourceAdapter } from "./base.js";
 import { civilicaAdapter } from "./civilica.js";
 import { elmnetAdapter } from "./elmnet.js";
 import { ensaniAdapter } from "./ensani.js";
+import { iscAdapter } from "./isc.js";
+import { ketabAdapter, magiranAdapter } from "./manual-catalogs.js";
 import { irandocAdapter } from "./irandoc.js";
 import { nlaiAdapter } from "./nlai.js";
 import { noordocAdapter } from "./noordoc.js";
@@ -18,6 +20,9 @@ const adapters: Record<SourceId, SourceAdapter> = {
   elmnet: elmnetAdapter,
   ensani: ensaniAdapter,
   noordoc: noordocAdapter,
+  isc: iscAdapter,
+  magiran: magiranAdapter,
+  ketab: ketabAdapter,
 };
 
 export const SOURCE_IDS = Object.keys(adapters) as SourceId[];

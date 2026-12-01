@@ -8,7 +8,10 @@ export type SourceId =
   | "nlai"
   | "elmnet"
   | "ensani"
-  | "noordoc";
+  | "noordoc"
+  | "isc"
+  | "magiran"
+  | "ketab";
 
 export type SourceCapability = "search" | "get_record";
 

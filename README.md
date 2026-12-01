@@ -14,7 +14,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT" /></a>
   <a href="https://nodejs.org"><img src="https://img.shields.io/badge/node-%3E%3D20.18.1-brightgreen" alt="Node 20.18.1+" /></a>
   <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-stdio-blue" alt="MCP" /></a>
-  <img src="https://img.shields.io/badge/sources-8-informational" alt="8 sources" />
+  <img src="https://img.shields.io/badge/sources-11-informational" alt="11 sources" />
 </p>
 
 **مخزن:** [github.com/alizare84/IranScholar-MCP](https://github.com/alizare84/IranScholar-MCP)
@@ -44,8 +44,11 @@
 | **SID** | جهاد دانشگاهی | **partial** | پارسر HTML — روی **خروجی ایران**؛ از کلود اغلب Waiting Room |
 | **Elmnet** | علم‌نت | **partial** | `/search?q=` + `/doc/{id}` — روی **ایران**؛ ArvanCloud Waiting Room از بسیاری IPهای کلود |
 | **NLAI** | کتابخانه ملی | **partial** | OPAC — روی **ایران**؛ از کلود خارجی TLS اغلب قطع می‌شود |
+| **ISC** | پایگاه استنادی علوم جهان اسلام | **live** | جست‌وجوی عنوان نشریه و همایش در بخش فارسی و بازیابی رکورد آرشیو |
+| **Magiran** | مگیران | **stubbed** | [جست‌وجوی دستی مقاله](https://www.magiran.com/paperadvancedsearch)؛ دسترسی خودکار از محیط آزمایش مسدود بود |
+| **Ketab** | خانهٔ کتاب و ادبیات ایران | **stubbed** | [جست‌وجوی دستی کتاب](https://ketab.ir/advanced-search)؛ دسترسی خودکار در محیط آزمایش به حلقهٔ تغییرمسیر رسید |
 
-**وضعیت‌ها:** `live` = معمولاً از اکثر محیط‌ها جواب می‌دهد · `partial` = پارسر آماده؛ برای نتیجه واقعی MCP را روی ماشین/پروکسی با دسترسی ایران اجرا کنید · چالش CDN را دور نمی‌زنیم.
+**وضعیت‌ها:** `live` = معمولاً از اکثر محیط‌ها جواب می‌دهد · `partial` = پارسر آماده؛ برای نتیجه واقعی MCP را روی ماشین/پروکسی با دسترسی ایران اجرا کنید · `stubbed` = معرفی منبع و لینک جست‌وجوی دستی.
 
 **دسترسی ایران:** `npm start` روی ISP/VPN ایران، یا `HTTPS_PROXY` / `HTTP_PROXY` + **`NODE_USE_ENV_PROXY=1`**. اختیاری: `IRANSCHOLAR_COOKIE` فقط برای **sid.ir / elmnet.ir / nlai.ir**.
 

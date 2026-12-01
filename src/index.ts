@@ -16,6 +16,9 @@ const sourceEnum = z.enum([
   "elmnet",
   "ensani",
   "noordoc",
+  "isc",
+  "magiran",
+  "ketab",
 ]);
 
 const recordSchema = z.object({
@@ -78,7 +81,7 @@ server.registerTool(
   {
     title: "List academic sources",
     description:
-      "List configured Persian academic sources (Irandoc, Noormags, Civilica, SID, NLAI, Elmnet, Ensani, Noordoc) with live/partial/stubbed status and capabilities.",
+      "List configured Persian academic sources with live/partial/stubbed status and capabilities.",
   },
   async () => {
     return jsonText({
