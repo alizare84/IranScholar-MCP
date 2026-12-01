@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20.18.1"
   },
   "keywords": ["mcp", "persian", "academic", "iranscholar", "thesis"],
   "license": "MIT",

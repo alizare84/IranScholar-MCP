@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT" /></a>
-  <a href="https://nodejs.org"><img src="https://img.shields.io/badge/node-%3E%3D18-brightgreen" alt="Node 18+" /></a>
+  <a href="https://nodejs.org"><img src="https://img.shields.io/badge/node-%3E%3D20.18.1-brightgreen" alt="Node 20.18.1+" /></a>
   <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-stdio-blue" alt="MCP" /></a>
   <img src="https://img.shields.io/badge/sources-8-informational" alt="8 sources" />
 </p>
@@ -76,7 +76,7 @@ list_sources
 
 ## نصب و اجرا
 
-نیازمندی: **Node.js 18+**
+نیازمندی: **Node.js 20.18.1+**
 
 ```bash
 git clone https://github.com/alizare84/IranScholar-MCP.git

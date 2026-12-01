@@ -5,7 +5,7 @@ import { z } from "zod";
 import { exportCitation } from "./lib/citations.js";
 import { listCollection, saveCollectionItem } from "./lib/collection.js";
 import { SOURCE_IDS, getAdapter, listAdapters, resolveSources } from "./sources/index.js";
-import type { ScholarRecord, SourceId } from "./types.js";
+import type { ScholarRecord } from "./types.js";
 
 const sourceEnum = z.enum([
   "irandoc",
@@ -17,6 +17,37 @@ const sourceEnum = z.enum([
   "ensani",
   "noordoc",
 ]);
+
+const recordSchema = z.object({
+  source: sourceEnum,
+  id: z.string().min(1),
+  title: z.string().min(1),
+  authors: z.array(z.string()),
+  url: z.string().url(),
+  titleEn: z.string().optional(),
+  year: z.string().optional(),
+  date: z.string().optional(),
+  journal: z.string().optional(),
+  volume: z.string().optional(),
+  issue: z.string().optional(),
+  pages: z.string().optional(),
+  abstract: z.string().optional(),
+  keywords: z.array(z.string()).optional(),
+  language: z.string().optional(),
+  pdfUrl: z.string().optional(),
+  doi: z.string().optional(),
+  extra: z.record(z.string()).optional(),
+}).passthrough();
+
+async function resolveRecord(input: {
+  record?: ScholarRecord;
+  source?: ScholarRecord["source"];
+  id?: string;
+}): Promise<ScholarRecord> {
+  if (input.record) return input.record;
+  if (input.source && input.id) return getAdapter(input.source).getRecord(input.id);
+  throw new Error("Provide either `record` or both `source` and `id`.");
+}
 
 function jsonText(data: unknown) {
   return {
@@ -63,7 +94,7 @@ server.registerTool(
     description:
       "Search one or more Persian academic sources. Optional source filter and limit. Returns per-source hits and honest stub notes.",
     inputSchema: {
-      query: z.string().min(1).describe("Search query (Persian or English)"),
+      query: z.string().trim().min(1).describe("Search query (Persian or English)"),
       sources: z
         .array(sourceEnum)
         .optional()
@@ -80,21 +111,20 @@ server.registerTool(
   async ({ query, sources, limit }) => {
     try {
       const perSource = Math.min(Math.max(limit ?? 10, 1), 50);
-      const adapters = resolveSources(sources as SourceId[] | undefined);
-      const results = [];
-      for (const adapter of adapters) {
+      const adapters = resolveSources(sources);
+      const results = await Promise.all(adapters.map(async (adapter) => {
         try {
-          results.push(await adapter.search(query, perSource));
+          return await adapter.search(query, perSource);
         } catch (err) {
-          results.push({
+          return {
             source: adapter.info.id,
             status: adapter.info.status,
             query,
             hits: [],
             note: `Search failed: ${err instanceof Error ? err.message : String(err)}`,
-          });
+          };
         }
-      }
+      }));
       return jsonText({ query, limit: perSource, results });
     } catch (err) {
       return errorText(err);
@@ -118,7 +148,7 @@ server.registerTool(
   },
   async ({ source, id }) => {
     try {
-      const record = await getAdapter(source as SourceId).getRecord(id);
+      const record = await getAdapter(source).getRecord(id);
       return jsonText({ record });
     } catch (err) {
       return errorText(err);
@@ -140,22 +170,14 @@ server.registerTool(
         .optional()
         .describe("If set with id, fetch record first"),
       id: z.string().optional().describe("Record id/URL when fetching"),
-      record: z
-        .record(z.unknown())
+      record: recordSchema
         .optional()
         .describe("Inline ScholarRecord object if already available"),
     },
   },
   async ({ style, source, id, record }) => {
     try {
-      let resolved: ScholarRecord | undefined;
-      if (record && typeof record === "object" && "title" in record) {
-        resolved = record as unknown as ScholarRecord;
-      } else if (source && id) {
-        resolved = await getAdapter(source as SourceId).getRecord(id);
-      } else {
-        throw new Error("Provide either `record` or both `source` and `id`.");
-      }
+      const resolved = await resolveRecord({ record, source, id });
       const citation = exportCitation(resolved, style);
       return jsonText({ style, citation, record: resolved });
     } catch (err) {
@@ -174,19 +196,12 @@ server.registerTool(
       source: sourceEnum.optional(),
       id: z.string().optional(),
       note: z.string().optional(),
-      record: z.record(z.unknown()).optional(),
+      record: recordSchema.optional(),
     },
   },
   async ({ source, id, note, record }) => {
     try {
-      let resolved: ScholarRecord | undefined;
-      if (record && typeof record === "object" && "title" in record) {
-        resolved = record as unknown as ScholarRecord;
-      } else if (source && id) {
-        resolved = await getAdapter(source as SourceId).getRecord(id);
-      } else {
-        throw new Error("Provide either `record` or both `source` and `id`.");
-      }
+      const resolved = await resolveRecord({ record, source, id });
       const item = await saveCollectionItem(resolved, note);
       return jsonText({ saved: true, item });
     } catch (err) {
