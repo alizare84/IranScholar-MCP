@@ -74,6 +74,7 @@ function toHit(result: GanjResult): SearchHit | null {
     year: result.ja_pub_yyyy != null ? String(result.ja_pub_yyyy) : undefined,
     journal: result.publishable_type,
     url: `${VIEW_BASE}/${result.uuid}`,
+    record: toRecord(result),
     snippet: [result.grade?.title_fa, result.field?.title_fa]
       .filter(Boolean)
       .join(" · "),
@@ -156,7 +157,7 @@ export const irandocAdapter: SourceAdapter = {
     capabilities: ["search", "get_record"],
     status: "live",
     notes:
-      "Live via https://search.irandoc.ac.ir/api/ganj/search (federated proxy). Direct ganj.irandoc.ac.ir often times out. get_record uses in-process cache from recent search hits (no public detail HTML/API).",
+      "Live via https://search.irandoc.ac.ir/api/ganj/search (federated proxy). Direct ganj.irandoc.ac.ir often times out. Search hits include a reusable record snapshot. ID lookup uses the in-process cache and a best-effort public search.",
   },
 
   async search(query: string, limit: number): Promise<SearchResult> {

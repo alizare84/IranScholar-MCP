@@ -58,13 +58,23 @@ export interface SearchHit {
   journal?: string;
   url: string;
   snippet?: string;
+  record?: ScholarRecord;
 }
+
+export type SearchOutcome =
+  | "ok"
+  | "no_results"
+  | "unavailable"
+  | "timeout"
+  | "error"
+  | "manual";
 
 export interface SearchResult {
   source: SourceId;
   status: SourceStatus;
   query: string;
   hits: SearchHit[];
+  outcome?: SearchOutcome;
   note?: string;
 }
 

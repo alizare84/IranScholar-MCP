@@ -4,7 +4,7 @@ import {
   unreachableNote,
   waitingRoomNote,
 } from "../lib/access.js";
-import { absUrl, decodeHtmlEntities, fetchText } from "../lib/http.js";
+import { failureOutcome, absUrl, decodeHtmlEntities, fetchText } from "../lib/http.js";
 import type { ScholarRecord, SearchHit, SearchResult } from "../types.js";
 import type { SourceAdapter } from "./base.js";
 
@@ -89,6 +89,7 @@ export const sidAdapter: SourceAdapter = {
         status: "partial",
         query,
         hits: [],
+        outcome: failureOutcome(err),
         note: unreachableNote("sid", err),
       };
     }
@@ -98,6 +99,7 @@ export const sidAdapter: SourceAdapter = {
         status: "partial",
         query,
         hits: [],
+        outcome: "unavailable",
         note: waitingRoomNote("sid", "sid.ir"),
       };
     }

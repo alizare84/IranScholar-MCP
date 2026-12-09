@@ -19,6 +19,7 @@ export function stubSearch(
   return {
     source,
     status: "stubbed",
+    outcome: "manual",
     query,
     hits: [],
     note,

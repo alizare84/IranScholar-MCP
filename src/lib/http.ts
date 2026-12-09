@@ -1,3 +1,19 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+import { setTimeout as delay } from "node:timers/promises";
+import type { SearchOutcome } from "../types.js";
+
+export const requestScope = new AsyncLocalStorage<AbortSignal>();
+
+export function failureOutcome(error: unknown): SearchOutcome {
+  if (error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name)) {
+    return "timeout";
+  }
+  if (error instanceof HttpError || (error instanceof TypeError && error.cause)) {
+    return "unavailable";
+  }
+  return "error";
+}
+
 const DEFAULT_UA =
   "IranScholarMCP/0.1 (+https://github.com/iranscholar/iranscholar-mcp; research; polite)";
 
@@ -47,12 +63,17 @@ async function fetchTextOnce(
   timeoutMs: number,
 ): Promise<string> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const signal = init.signal
+    ? AbortSignal.any([controller.signal, init.signal])
+    : controller.signal;
+  const timer = setTimeout(() => controller.abort(
+    new DOMException("HTTP request timed out", "TimeoutError"),
+  ), timeoutMs);
   try {
     const res = await fetch(url, {
       ...init,
       redirect: "follow",
-      signal: controller.signal,
+      signal,
       headers: {
         "User-Agent": DEFAULT_UA,
         Accept:
@@ -77,17 +98,23 @@ export async function fetchText(
   timeoutMs = 25_000,
   retries = 2,
 ): Promise<string> {
+  const scopeSignal = requestScope.getStore();
+  const signal = scopeSignal && init.signal
+    ? AbortSignal.any([scopeSignal, init.signal])
+    : scopeSignal ?? init.signal ?? undefined;
   let lastErr: unknown;
   for (let attempt = 0; attempt <= retries; attempt++) {
+    signal?.throwIfAborted();
     try {
-      return await fetchTextOnce(url, init, timeoutMs);
+      return await fetchTextOnce(url, { ...init, signal }, timeoutMs);
     } catch (err) {
+      signal?.throwIfAborted();
       lastErr = err;
       if (err instanceof HttpError && err.status < 500 && err.status !== 429) {
         throw err;
       }
       if (attempt < retries) {
-        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+        await delay(400 * (attempt + 1), undefined, { signal });
       }
     }
   }

@@ -3,9 +3,10 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { exportCitation } from "./lib/citations.js";
+import { failureOutcome, requestScope } from "./lib/http.js";
 import { listCollection, saveCollectionItem } from "./lib/collection.js";
 import { SOURCE_IDS, getAdapter, listAdapters, resolveSources } from "./sources/index.js";
-import type { ScholarRecord } from "./types.js";
+import type { ScholarRecord, SearchResult } from "./types.js";
 
 const sourceEnum = z.enum([
   "irandoc",
@@ -71,6 +72,8 @@ function errorText(err: unknown) {
   };
 }
 
+const DEFAULT_SEARCH_TIMEOUT_MS = 15_000;
+
 const server = new McpServer({
   name: "iranscholar-mcp",
   version: "0.1.0",
@@ -95,7 +98,7 @@ server.registerTool(
   {
     title: "Search academic sources",
     description:
-      "Search one or more Persian academic sources. Optional source filter and limit. Returns per-source hits and honest stub notes.",
+      "Search Persian academic sources with a shared time budget and per-source outcomes. Irandoc hits include a record you can pass directly to export_citation or save_collection_item.",
     inputSchema: {
       query: z.string().trim().min(1).describe("Search query (Persian or English)"),
       sources: z
@@ -109,28 +112,49 @@ server.registerTool(
         .max(50)
         .optional()
         .describe("Max hits per source (default 10)"),
+      timeout_ms: z.number().int().min(100).max(55_000).optional()
+        .describe("Time budget for the entire search in milliseconds (default 15000)"),
     },
   },
-  async ({ query, sources, limit }) => {
+  async ({ query, sources, limit = 10, timeout_ms = DEFAULT_SEARCH_TIMEOUT_MS }, extra) => {
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, extra.signal]);
+    const timer = setTimeout(() => controller.abort(), timeout_ms);
+    let onAbort: () => void;
+    const deadline = new Promise<void>((resolve) => {
+      onAbort = () => resolve();
+      if (signal.aborted) resolve();
+      else signal.addEventListener("abort", onAbort, { once: true });
+    });
+
     try {
-      const perSource = Math.min(Math.max(limit ?? 10, 1), 50);
-      const adapters = resolveSources(sources);
-      const results = await Promise.all(adapters.map(async (adapter) => {
-        try {
-          return await adapter.search(query, perSource);
-        } catch (err) {
-          return {
-            source: adapter.info.id,
-            status: adapter.info.status,
-            query,
-            hits: [],
-            note: `Search failed: ${err instanceof Error ? err.message : String(err)}`,
-          };
-        }
+      const results = await Promise.all(resolveSources(sources).map(async (adapter) => {
+        const { id: source, status } = adapter.info;
+        const search = requestScope.run(signal, async (): Promise<SearchResult> => {
+          try {
+            const result = await adapter.search(query, limit);
+            return { ...result, outcome: result.outcome ?? (result.hits.length ? "ok" : "no_results") };
+          } catch (err) {
+            return {
+              source, status, query, hits: [],
+              outcome: failureOutcome(err),
+              note: `Search failed: ${err instanceof Error ? err.message : String(err)}`,
+            };
+          }
+        });
+        const result = await Promise.race([search, deadline]);
+        return result ?? {
+          source, status, query, hits: [],
+          outcome: "timeout",
+          note: "The search time budget expired before this source finished.",
+        };
       }));
-      return jsonText({ query, limit: perSource, results });
+      return jsonText({ query, limit, timeout_ms, results });
     } catch (err) {
       return errorText(err);
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", onAbort!);
     }
   },
 );

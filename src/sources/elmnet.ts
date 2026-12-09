@@ -4,7 +4,7 @@ import {
   unreachableNote,
   waitingRoomNote,
 } from "../lib/access.js";
-import { absUrl, decodeHtmlEntities, fetchText } from "../lib/http.js";
+import { failureOutcome, absUrl, decodeHtmlEntities, fetchText } from "../lib/http.js";
 import type { ScholarRecord, SearchHit, SearchResult } from "../types.js";
 import type { SourceAdapter } from "./base.js";
 
@@ -78,6 +78,7 @@ export const elmnetAdapter: SourceAdapter = {
         status: "partial",
         query,
         hits: [],
+        outcome: failureOutcome(err),
         note: unreachableNote("elmnet", err),
       };
     }
@@ -87,6 +88,7 @@ export const elmnetAdapter: SourceAdapter = {
         status: "partial",
         query,
         hits: [],
+        outcome: "unavailable",
         note: waitingRoomNote("elmnet", "elmnet.ir"),
       };
     }
