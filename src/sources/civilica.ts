@@ -172,7 +172,7 @@ export const civilicaAdapter: SourceAdapter = {
     } catch (err) {
       via = `irandoc civilica proxy (direct failed: ${(err as Error).message})`;
       triedProxy = true;
-      init = await fetchJson<CivilicaInit>(
+      const proxyInit = await fetchJson<CivilicaInit>(
         buildProxySearchUrl(query, 1, perPage),
         {
           headers: {
@@ -182,17 +182,18 @@ export const civilicaAdapter: SourceAdapter = {
         },
         45_000,
       );
-      if (!init || !Array.isArray(init.records)) {
+      if (!proxyInit || !Array.isArray(proxyInit.records)) {
         throw new Error("Civilica proxy response did not contain a valid records payload");
       }
+      init = proxyInit;
     }
 
     // Proxy may succeed where SSR HTML parse fails
-    if (!triedProxy && init.records.length === 0) {
+    if (!triedProxy && init?.records?.length === 0) {
       try {
         triedProxy = true;
         via = "irandoc civilica proxy";
-        init = await fetchJson<CivilicaInit>(
+        const proxyInit = await fetchJson<CivilicaInit>(
           buildProxySearchUrl(query, 1, perPage),
           {
             headers: {
@@ -202,9 +203,10 @@ export const civilicaAdapter: SourceAdapter = {
           },
           45_000,
         );
-        if (!init || !Array.isArray(init.records)) {
+        if (!proxyInit || !Array.isArray(proxyInit.records)) {
           throw new Error("Civilica proxy response did not contain a valid records payload");
         }
+        init = proxyInit;
       } catch (err) {
         // A valid SSR empty result is meaningful. A malformed/unavailable SSR
         // followed by proxy failure is not: surface it so MCP reports unavailable.

@@ -31,13 +31,26 @@ globalThis.fetch = async (input, { signal } = {}) => {
 
   if (url.hostname === "civilica.com") {
     const query = decodeURIComponent(url.pathname);
-    const records = query.includes("empty") ? [] : [{ _source: {
+    if (query.includes("malformed ssr")) return new Response("not an SSR payload");
+    const records = query.includes("empty ssr") || query.includes("empty") ? [] : [{ _source: {
       id: 98765,
       title: "نمونهٔ مستقل برای آزمون جست‌وجوی نویسنده",
       year: 1402,
-      Authors: [{ fname: "  احمد ", lname: "  پورامینی " }],
+      Authors: [{ fname: "  احمد‌  ", lname: "  پورامینی " }],
     } }];
     return new Response(`<script>window.__INITAL_FROM_SERVER__ = ${JSON.stringify({ records, recordCount: records.length })};</script>`);
+  }
+
+  if (url.hostname === "search.irandoc.ac.ir" && url.pathname.startsWith("/api/civilica/search/")) {
+    const query = decodeURIComponent(url.pathname);
+    if (query.includes("proxy fail")) return new Response("Proxy unavailable", { status: 503 });
+    if (query.includes("proxy malformed")) return Response.json({ unexpected: true });
+    if (query.includes("proxy success")) return Response.json({ records: [{ _source: {
+      id: 98766,
+      title: "بازیابی‌شده از پروکسی",
+      Authors: [{ fname: "احمد", lname: "پورامینی" }],
+    } }], recordCount: 1 });
+    return Response.json({ records: [], recordCount: 0 });
   }
 
   if (url.hostname === "www.sid.ir" || url.hostname === "sid.ir") {
