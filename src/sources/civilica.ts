@@ -121,7 +121,12 @@ function parseInitPayload(html: string): CivilicaInit | null {
 }
 
 function authorName(a: CivilicaAuthor): string {
-  return [a.fname, a.lname].filter(Boolean).join(" ").trim();
+  // Civilica sometimes mixes Arabic/Persian spacing and duplicated whitespace
+  // in the split name fields. Keep ZWNJ intact; it can be meaningful in names.
+  return [a.fname, a.lname]
+    .filter((part): part is string => Boolean(part?.trim()))
+    .map((part) => part.trim().replace(/[\s\u00a0]+/gu, " "))
+    .join(" ");
 }
 
 function hitFromSource(src: CivilicaSource): SearchHit | null {
@@ -154,12 +159,19 @@ export const civilicaAdapter: SourceAdapter = {
     const perPage = Math.min(Math.max(limit, 1), 20);
     let init: CivilicaInit | null = null;
     let via = "civilica.com SSR";
+    let validSsr = false;
+    let triedProxy = false;
 
     try {
       const html = await fetchText(buildSearchUrl(query, 1, perPage), {}, 40_000);
       init = parseInitPayload(html);
+      if (!init || !Array.isArray(init.records)) {
+        throw new Error("Civilica SSR response did not contain a valid records payload");
+      }
+      validSsr = true;
     } catch (err) {
       via = `irandoc civilica proxy (direct failed: ${(err as Error).message})`;
+      triedProxy = true;
       init = await fetchJson<CivilicaInit>(
         buildProxySearchUrl(query, 1, perPage),
         {
@@ -170,11 +182,15 @@ export const civilicaAdapter: SourceAdapter = {
         },
         45_000,
       );
+      if (!init || !Array.isArray(init.records)) {
+        throw new Error("Civilica proxy response did not contain a valid records payload");
+      }
     }
 
     // Proxy may succeed where SSR HTML parse fails
-    if ((!init?.records || init.records.length === 0) && via.startsWith("civilica")) {
+    if (!triedProxy && init.records.length === 0) {
       try {
+        triedProxy = true;
         via = "irandoc civilica proxy";
         init = await fetchJson<CivilicaInit>(
           buildProxySearchUrl(query, 1, perPage),
@@ -186,8 +202,13 @@ export const civilicaAdapter: SourceAdapter = {
           },
           45_000,
         );
-      } catch {
-        // keep original init / empty
+        if (!init || !Array.isArray(init.records)) {
+          throw new Error("Civilica proxy response did not contain a valid records payload");
+        }
+      } catch (err) {
+        // A valid SSR empty result is meaningful. A malformed/unavailable SSR
+        // followed by proxy failure is not: surface it so MCP reports unavailable.
+        if (!validSsr) throw err;
       }
     }
 

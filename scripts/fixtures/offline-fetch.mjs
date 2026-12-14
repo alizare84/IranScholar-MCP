@@ -29,6 +29,17 @@ globalThis.fetch = async (input, { signal } = {}) => {
     if (url.pathname === "/view/fa/articlepage/42") return new Response(noormagsRecord);
   }
 
+  if (url.hostname === "civilica.com") {
+    const query = decodeURIComponent(url.pathname);
+    const records = query.includes("empty") ? [] : [{ _source: {
+      id: 98765,
+      title: "نمونهٔ مستقل برای آزمون جست‌وجوی نویسنده",
+      year: 1402,
+      Authors: [{ fname: "  احمد ", lname: "  پورامینی " }],
+    } }];
+    return new Response(`<script>window.__INITAL_FROM_SERVER__ = ${JSON.stringify({ records, recordCount: records.length })};</script>`);
+  }
+
   if (url.hostname === "www.sid.ir" || url.hostname === "sid.ir") {
     return new Response("Blocked", { status: 403 });
   }

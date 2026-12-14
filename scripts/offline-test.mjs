@@ -53,6 +53,10 @@ try {
     assert.equal((await call("get_record", { source: "noormags", id: noormags.hits[0].id })).record.title,
       "مقاله آزمایشی");
 
+    const civilica = await call("search_sources", { query: "احمد پورامینی", sources: ["civilica"] });
+    assert.equal(civilica.results[0].outcome, "ok");
+    assert.deepEqual(civilica.results[0].hits[0].authors, ["احمد پورامینی"]);
+
     const empty = await call("search_sources", { query: "empty", sources: ["noormags"] });
     assert.equal(empty.results[0].outcome, "no_results");
   });
